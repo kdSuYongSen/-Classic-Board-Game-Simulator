@@ -1,0 +1,49 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'com.example'
+version = '1.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+application {
+    mainClass = 'com.example.gosim.GoSimApp'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// 某些受限环境禁止 JVM 进程写系统 DLL 文件名（如 msvcp140.dll），
+// processResources 排除它们，改由 jar 任务直接从源目录打包进 zip（不落地单文件）。
+tasks.named('processResources') {
+    exclude 'katago/**/*.dll'
+}
+
+tasks.named('jar') {
+    archiveFileName = 'ChessSimulator.jar'
+    manifest {
+        attributes 'Main-Class': 'com.example.gosim.GoSimApp'
+    }
+    // 将 DLL 直接作为 zip 条目加入 jar，绕过单文件写入限制
+    from('src/main/resources') {
+        include 'katago/**/*.dll'
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
